@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Quest — Present Simple vs Present Continuous</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh; display: flex; justify-content: center;
+    align-items: center; padding: 24px; color: #fff;
+  }
+  .game {
+    background: rgba(255,255,255,0.07); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 28px;
+    padding: 36px; max-width: 900px; width: 100%;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.5); text-align: center;
+  }
+  h1 { font-size: 2.2rem; margin-bottom: 10px; }
+  .subtitle { opacity: .85; margin-bottom: 24px; font-size: 1.1rem; }
+
+  /* HUD */
+  .hud {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 1.3rem; font-weight: 700; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+  }
+  .hearts { font-size: 1.6rem; letter-spacing: 4px; }
+  .heart-lost { opacity: .25; }
+
+  .progress-bar {
+    height: 12px; background: rgba(255,255,255,0.15);
+    border-radius: 6px; overflow: hidden; margin-bottom: 28px;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg,#00e676,#00b0ff); transition: width .4s;
+  }
+
+  /* Question */
+  .question {
+    font-size: 2rem; line-height: 1.5; margin-bottom: 10px; font-weight: 600;
+  }
+  .blank {
+    display: inline-block; min-width: 140px;
+    border-bottom: 4px solid #00b0ff; margin: 0 6px;
+    color: #00e676; font-weight: 700;
+  }
+  .task-hint {
+    font-size: 1.05rem; opacity: .75; margin-bottom: 28px; font-style: italic;
+  }
+
+  /* Options */
+  .options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px;
+  }
+  .option {
+    background: rgba(255,255,255,0.1);
+    border: 3px solid rgba(255,255,255,0.15);
+    padding: 24px 16px; border-radius: 18px; cursor: pointer;
+    font-size: 1.5rem; color: #fff; font-weight: 700;
+    transition: all .18s; min-height: 88px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .option:hover:not(:disabled) {
+    background: rgba(0,176,255,0.3); transform: translateY(-3px);
+    border-color: #00b0ff;
+  }
+  .option.correct { background: #00c853; border-color: #00e676; }
+  .option.wrong   { background: #d50000; border-color: #ff5252; }
+  .option:disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback {
+    min-height: 90px; padding: 18px 22px; border-radius: 16px;
+    font-size: 1.15rem; line-height: 1.5; text-align: left;
+    transition: opacity .3s; opacity: 0;
+  }
+  .feedback.show { opacity: 1; }
+  .feedback.good { background: rgba(0,200,83,0.18); border: 2px solid #00c853; }
+  .feedback.bad  { background: rgba(213,0,0,0.18);  border: 2px solid #ff5252; }
+  .feedback .rule { display: block; margin-top: 8px; font-size: 1.05rem; opacity: .95; }
+
+  /* Buttons */
+  .btn {
+    background: linear-gradient(90deg,#00b0ff,#00e676);
+    border: none; padding: 20px 44px; border-radius: 16px;
+    font-size: 1.3rem; font-weight: 800; color: #04223a;
+    cursor: pointer; transition: transform .2s; margin-top: 10px;
+  }
+  .btn:hover { transform: scale(1.05); }
+
+  /* End screen */
+  .certificate h2 { font-size: 2rem; margin-bottom: 12px; }
+  .score-big { font-size: 4rem; color: #00e676; margin: 12px 0; font-weight: 800; }
+  .rank { font-size: 1.3rem; margin-bottom: 16px; }
+  .review-title { font-size: 1.3rem; margin: 24px 0 12px; opacity: .9; }
+  .review { text-align: left; max-height: 260px; overflow-y: auto; }
+  .review-item {
+    background: rgba(213,0,0,0.15); border-left: 5px solid #ff5252;
+    padding: 12px 16px; border-radius: 10px; margin-bottom: 10px; font-size: 1rem;
+  }
+  .review-item b { color: #00e676; }
+  .review-item .r-rule { display: block; margin-top: 4px; opacity: .85; font-size: .95rem; }
+  .review-empty { opacity: .8; font-size: 1.1rem; margin-bottom: 16px; }
+
+  .hidden { display: none; }
+
+  @media (max-width: 700px) {
+    .options { grid-template-columns: 1fr; }
+    .question { font-size: 1.5rem; }
+    .option { font-size: 1.2rem; min-height: 70px; }
+    h1 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="game">
+
+  <!-- START -->
+  <div id="startScreen">
+    <h1>🎯 Grammar Quest</h1>
+    <p class="subtitle">Present Simple vs Present Continuous</p>
+    <p style="opacity:.85;font-size:1.1rem;margin-bottom:8px;">
+      ❤️ You have <b>3 lives</b>. Choose the correct form!
+    </p>
+    <p style="opacity:.7;margin-bottom:26px;">10 questions · after each answer you'll see the rule</p>
+    <button class="btn" onclick="startGame()">▶ Start Quest</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="hidden">
+    <div class="hud">
+      <span class="hearts" id="hearts">❤️❤️❤️</span>
+      <span>⭐ <span id="score">0</span> pts</span>
+      <span>❓ <span id="qnum">1</span>/<span id="qtotal">10</span></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+    <div class="question" id="question">She <span class="blank">___</span> a book right now.</div>
+    <div class="task-hint" id="taskHint">Choose the correct form</div>
+
+    <div class="options" id="optionsBox"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <!-- END -->
+  <div id="endScreen" class="hidden certificate">
+    <div style="font-size:4rem" id="endEmoji">🏆</div>
+    <h2 id="endTitle">Quest Complete!</h2>
+    <div class="score-big" id="finalScore">0</div>
+    <p class="rank" id="rank"></p>
+    <p id="stats" style="opacity:.85;margin-bottom:10px;"></p>
+
+    <div class="review-title" id="reviewTitle">📋 Review of mistakes</div>
+    <div class="review" id="review"></div>
+
+    <button class="btn" onclick="location.reload()">🔄 Play Again</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   ЛЕКСИКА / ЗАДАНИЯ — редактируется учителем
+   q      — предложение с ___ (пропуск)
+   options— 4 варианта
+   answer — правильный вариант (строка)
+   rule   — объяснение правила на английском
+   ============================================================ */
+const questions = [
+  {
+    q: 'She ___ a book right now.',
+    options: ['reads', 'is reading', 'read', 'reading'],
+    answer: 'is reading',
+    rule: '"right now" = action happening at this moment → Present Continuous (am/is/are + V-ing).'
+  },
+  {
+    q: 'He usually ___ to school by bus.',
+    options: ['is going', 'goes', 'go', 'going'],
+    answer: 'goes',
+    rule: '"usually" = habit / routine → Present Simple. With he/she/it add -s / -es → goes.'
+  },
+  {
+    q: 'Look! The children ___ football in the yard.',
+    options: ['play', 'plays', 'are playing', 'is playing'],
+    answer: 'are playing',
+    rule: '"Look!" = action happening now → Present Continuous. Children = they → are + V-ing.'
+  },
+  {
+    q: 'My mum ___ coffee every morning.',
+    options: ['drinks', 'is drinking', 'drink', 'drinking'],
+    answer: 'drinks',
+    rule: '"every morning" = regular action → Present Simple. My mum = she → drinks.'
+  },
+  {
+    q: 'Listen! Somebody ___ at the door.',
+    options: ['knocks', 'is knocking', 'knock', 'are knocking'],
+    answer: 'is knocking',
+    rule: '"Listen!" = action right now → Present Continuous. Somebody = he/she → is knocking.'
+  },
+  {
+    q: 'They ___ TV at the moment.',
+    options: ['watch', 'watches', 'is watching', 'are watching'],
+    answer: 'are watching',
+    rule: '"at the moment" = now → Present Continuous. They → are + V-ing.'
+  },
+  {
+    q: 'I ___ my homework after dinner every day.',
+    options: ['am doing', 'do', 'does', 'doing'],
+    answer: 'do',
+    rule: '"every day" = routine → Present Simple. I → do (no -s).'
+  },
+  {
+    q: 'She never ___ meat. She is a vegetarian.',
+    options: ['is eating', 'eats', 'eat', 'eating'],
+    answer: 'eats',
+    rule: '"never" = habit → Present Simple. She → eats.'
+  },
+  {
+    q: 'Be quiet! The baby ___.',
+    options: ['sleeps', 'is sleeping', 'sleep', 'are sleeping'],
+    answer: 'is sleeping',
+    rule: '"Be quiet!" = action happening now → Present Continuous. The baby = it → is sleeping.'
+  },
+  {
+    q: 'I ___ what you mean. This rule is clear.',
+    options: ['understand', 'am understanding', 'understands', 'understanding'],
+    answer: 'understand',
+    rule: 'Stative verbs (understand, know, like, want) are usually NOT used in Continuous → Present Simple.'
+  }
+];
+
+/* ================== ЛОГИКА ================== */
+const MAX_LIVES = 3;
+let current = 0, score = 0, lives = MAX_LIVES, answered = false;
+const mistakes = [];
+
+function startGame() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  document.getElementById('qtotal').textContent = questions.length;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+
+  // HUD
+  document.getElementById('hearts').innerHTML =
+    Array.from({length: MAX_LIVES}, (_, i) =>
+      i < lives ? '❤️' : '<span class="heart-lost">❤️</span>').join(' ');
+  document.getElementById('score').textContent = score;
+  document.getElementById('qnum').textContent = current + 1;
+  document.getElementById('progress').style.width =
+    (current / questions.length * 100) + '%';
+
+  // Question
+  document.getElementById('question').innerHTML =
+    q.q.replace('___', '<span class="blank">___</span>');
+  document.getElementById('taskHint').textContent = 'Choose the correct form';
+
+  // Feedback reset
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = '';
+
+  // Options
+  const box = document.getElementById('optionsBox');
+  box.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => checkAnswer(btn, opt, q);
+    box.appendChild(btn);
+  });
+}
+
+function checkAnswer(btn, chosen, q) {
+  if (answered) return;
+  answered = true;
+
+  const allOpts = document.querySelectorAll('.option');
+  allOpts.forEach(o => o.disabled = true);
+  allOpts.forEach(o => {
+    if (o.textContent === q.answer) o.classList.add('correct');
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.classList.add('show');
+
+  if (chosen === q.answer) {
+    score += 10;
+    btn.classList.add('correct');
+    fb.classList.add('good');
+    fb.innerHTML = '✅ <b>Correct! +10</b><span class="rule">' + q.rule + '</span>';
+  } else {
+    btn.classList.add('wrong');
+    lives--;
+    fb.classList.add('bad');
+    fb.innerHTML = '❌ <b>Not quite.</b> Correct answer: <b>' + q.answer +
+      '</b><span class="rule">' + q.rule + '</span>';
+    mistakes.push({
+      q: q.q.replace('___', '___ (' + q.answer + ')'),
+      answer: q.answer,
+      rule: q.rule
+    });
+  }
+
+  // HUD update
+  document.getElementById('hearts').innerHTML =
+    Array.from({length: MAX_LIVES}, (_, i) =>
+      i < lives ? '❤️' : '<span class="heart-lost">❤️</span>').join(' ');
+  document.getElementById('score').textContent = score;
+
+  // Next step
+  setTimeout(() => {
+    if (lives <= 0) {
+      endGame(true);
+    } else if (current === questions.length - 1) {
+      endGame(false);
+    } else {
+      current++;
+      renderQuestion();
+    }
+  }, 2600);
+}
+
+function endGame(gameOver) {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+
+  const total = questions.length * 10;
+  const correctCount = score / 10;
+  document.getElementById('finalScore').textContent = score + ' / ' + total;
+
+  const pct = score / total;
+  let emoji, title, rank;
+  if (gameOver) {
+    emoji = '💔'; title = 'Out of lives!';
+    rank = 'Don\'t worry — check the rules below and try again!';
+  } else if (pct === 1) {
+    emoji = '🏆'; title = 'Perfect!'; rank = '🌟 Grammar Master — zero mistakes!';
+  } else if (pct >= 0.7) {
+    emoji = '🎉'; title = 'Great job!'; rank = '🔥 You understand the difference very well.';
+  } else if (pct >= 0.4) {
+    emoji = '💪'; title = 'Good effort!'; rank = '📚 Review the rules and try again.';
+  } else {
+    emoji = '📚'; title = 'Keep practicing!'; rank = 'Read the rule boxes below carefully.';
+  }
+
+  document.getElementById('endEmoji').textContent = emoji;
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('rank').textContent = rank;
+  document.getElementById('stats').textContent =
+    'Correct: ' + correctCount + ' / ' + questions.length +
+    '  ·  Lives left: ' + lives + ' / ' + MAX_LIVES;
+
+  // Review
+  const reviewEl = document.getElementById('review');
+  const reviewTitle = document.getElementById('reviewTitle');
+  reviewEl.innerHTML = '';
+
+  if (mistakes.length === 0) {
+    reviewTitle.textContent = '📋 Review';
+    reviewEl.innerHTML = '<p class="review-empty">No mistakes — excellent work! 🎉</p>';
+  } else {
+    reviewTitle.textContent = '📋 Review of mistakes (' + mistakes.length + ')';
+    mistakes.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = '❌ ' + m.q +
+        '<span class="r-rule">✅ <b>' + m.answer + '</b> — ' + m.rule + '</span>';
+      reviewEl.appendChild(div);
+    });
+  }
+}
+</script>
+</body>
+</html>
